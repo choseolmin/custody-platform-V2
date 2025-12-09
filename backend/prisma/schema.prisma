@@ -1,0 +1,71 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  email        String        @unique
+  passwordHash String
+  status       UserStatus    @default(PENDING_EMAIL_VERIFICATION)
+  pinHash      String?
+  wallets      Wallet[]
+  deposits     Deposit[]
+  withdrawals  Withdrawal[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Wallet {
+  id         Int      @id @default(autoincrement())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     Int
+  address    String   @unique
+  userKey    String   @unique
+  createdAt  DateTime @default(now())
+}
+
+model Deposit {
+  id           Int      @id @default(autoincrement())
+  user         User     @relation(fields: [userId], references: [id])
+  userId       Int
+  vaultAddress String
+  txHash       String
+  logIndex     Int
+  amountWei    String
+  blockNumber  Int
+  createdAt    DateTime @default(now())
+
+  @@unique([vaultAddress, txHash, logIndex])
+}
+
+model Withdrawal {
+  id          Int               @id @default(autoincrement())
+  user        User              @relation(fields: [userId], references: [id])
+  userId      Int
+  toAddress   String
+  amountWei   String
+  status      WithdrawalStatus  @default(PENDING_POLICY_CHECK)
+  txHash      String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+enum UserStatus {
+  PENDING_EMAIL_VERIFICATION
+  ACTIVE
+  SUSPENDED
+}
+
+enum WithdrawalStatus {
+  PENDING_POLICY_CHECK
+  READY_FOR_SIGNING
+  WAITING_ADMIN_APPROVAL
+  BROADCASTED
+  CONFIRMED
+  FAILED_ONCHAIN
+  REJECTED
+}
